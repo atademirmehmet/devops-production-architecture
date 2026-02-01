@@ -1,0 +1,36 @@
+apiVersion: v2
+name: blog-app
+description: A Helm chart for Blog Application with LoadBalancer traffic management
+
+# Application chart
+type: application
+
+# Chart version
+version: 1.0.0
+
+# Application version
+appVersion: "1.0.0"
+
+# Keywords for search
+keywords:
+  - blog
+  - nodejs
+  - react
+  - postgresql
+  - nginx
+
+# Maintainer info
+maintainers:
+  - name: Mehmet
+    email: mehmet@example.com
+
+# Home and sources
+home: https://github.com/mehmetatademir/Blog-app
+sources:
+  - https://github.com/mehmetatademir/Blog-app
+# Dependencies (optional - if using subchart pattern)
+# dependencies:
+#   - name: postgresql
+#     version: "12.x.x"
+#     repository: "https://charts.bitnami.com/bitnami"
+#     condition: postgresql.enabled

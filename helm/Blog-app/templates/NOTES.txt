@@ -1,0 +1,54 @@
+1. Get the application URL by running these commands:
+{{- if .Values.nginx.enabled }}
+{{- if eq .Values.nginx.service.type "LoadBalancer" }}
+
+  NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+  You can watch the status by running:
+  
+  kubectl get svc --namespace {{ .Release.Namespace }} -w {{ include "Blog-app.fullname" . }}-nginx
+
+  Once the LoadBalancer IP is available, you can access your application at:
+  
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "Blog-app.fullname" . }}-nginx -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+  echo "Application URL: http://$SERVICE_IP"
+
+{{- else if eq .Values.nginx.service.type "NodePort" }}
+
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "Blog-app.fullname" . }}-nginx)
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo "Application URL: http://$NODE_IP:$NODE_PORT"
+
+{{- else if eq .Values.nginx.service.type "ClusterIP" }}
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "Blog-app.fullname" . }}-nginx 8080:{{ .Values.nginx.service.port }}
+  echo "Application URL: http://localhost:8080"
+
+{{- end }}
+{{- end }}
+
+2. Application Components:
+{{- if .Values.backend.enabled }}
+   - Backend (Node.js/Express): {{ include "Blog-app.fullname" . }}-backend:{{ .Values.backend.service.port }}
+{{- end }}
+{{- if .Values.frontend.enabled }}
+   - Frontend (React/Vite): {{ include "Blog-app.fullname" . }}-frontend:{{ .Values.frontend.service.port }}
+{{- end }}
+{{- if .Values.postgresql.enabled }}
+   - PostgreSQL: {{ include "Blog-app.fullname" . }}-postgresql:{{ .Values.postgresql.service.port }}
+{{- end }}
+
+3. To check the status of all pods:
+   kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/instance={{ .Release.Name }}"
+
+4. To view logs:
+   kubectl logs --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/component=backend"
+   kubectl logs --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/component=frontend"
+   kubectl logs --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/component=nginx"
+
+5. IMPORTANT: Update the following before deploying to production:
+   - secrets.data.postgres-password
+   - secrets.data.jwt-secret
+   - backend.image.repository
+   - frontend.image.repository
+
+Happy Blogging! 🚀

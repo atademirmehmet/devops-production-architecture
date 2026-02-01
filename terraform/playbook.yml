@@ -1,0 +1,88 @@
+---
+- name: Sistem Hazirligi (Tüm Sunucular)
+  hosts: all
+  become: true
+  tasks:
+    - name: Paket listesini guncelle ve gerekli araclari kur
+      apt:
+        name: ["curl", "git", "htop", "wget", "unzip"]
+        state: present
+        update_cache: yes
+
+    - name: Swap alanini kapat (Kubernetes icin sart)
+      command: swapoff -a
+      changed_when: false
+
+# --- MASTER KURULUMU (OPS SERVER - 8GB) ---
+- name: K3s Master Kurulumu ve Helm
+  hosts: master
+  become: true
+  tasks:
+    - name: K3s Server'i kur (Cluster Baslat)
+      shell: curl -sfL https://get.k3s.io | sh -
+      args:
+        creates: /usr/local/bin/k3s
+
+    # --- BURASI YENİ EKLENDİ: HELM KURULUMU ---
+    - name: Helm Aracini Kur (Kubernetes Paket Yoneticisi)
+      shell: curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+      args:
+        creates: /usr/local/bin/helm
+    # ------------------------------------------
+
+    - name: Node Token'ı al (Worker'lar için şifre)
+      slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: k3s_token
+
+    - name: Token'ı temiz bir değişkene ata
+      set_fact:
+        token: "{{ k3s_token['content'] | b64decode | trim }}"
+      run_once: true
+
+    - name: Yapılandırma dosyasını (kubeconfig) al ve izinlerini ayarla
+      file:
+        path: /etc/rancher/k3s/k3s.yaml
+        mode: "0644"
+
+    # Helm komutları çalışırken hata vermemesi için ayar
+    - name: KUBECONFIG degiskenini root profiline ekle
+      lineinfile:
+        path: /root/.bashrc
+        line: "export KUBECONFIG=/etc/rancher/k3s/k3s.yaml"
+        state: present
+
+# --- WORKER KURULUMU (APP SERVER - 4GB) ---
+- name: K3s Worker Kurulumu ve Bağlantı
+  hosts: worker
+  become: true
+  tasks:
+    - name: Master IP'sini al
+      set_fact:
+        master_ip: "{{ groups['master'][0] }}"
+
+    - name: Master Token'ı Master'dan öğren
+      set_fact:
+        join_token: "{{ hostvars[groups['master'][0]]['token'] }}"
+
+    - name: K3s Agent'ı kur ve Master'a bağla
+      shell: "curl -sfL https://get.k3s.io | K3S_URL=https://{{ master_ip }}:6443 K3S_TOKEN={{ join_token }} sh -"
+      args:
+        creates: /usr/local/bin/k3s-agent
+
+# --- NODE ETİKETLEME ---
+- name: Node Etiketlerini Ata
+  hosts: master
+  become: true
+  tasks:
+    - name: Master Node'u 'ops' olarak etiketle
+      command: kubectl label nodes {{ inventory_hostname }} role=ops --overwrite
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      ignore_errors: true
+
+    - name: Worker Node'ları 'app' olarak etiketle
+      shell: kubectl get nodes --no-headers -o custom-columns=":metadata.name" | grep -v $(hostname) | xargs -I {} kubectl label nodes {} role=app --overwrite
+      environment:
+        KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      ignore_errors: true

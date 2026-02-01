@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "Blog-app.fullname" . }}-test-connection"
+  labels:
+    {{- include "Blog-app.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget-nginx
+      image: busybox
+      command: ['wget']
+      args: ['--spider', '-q', '{{ include "Blog-app.fullname" . }}-nginx:{{ .Values.nginx.service.port }}/health']
+    - name: wget-backend
+      image: busybox
+      command: ['wget']
+      args: ['--spider', '-q', '{{ include "Blog-app.fullname" . }}-backend:{{ .Values.backend.service.port }}/api/health']
+    - name: wget-frontend
+      image: busybox
+      command: ['wget']
+      args: ['--spider', '-q', '{{ include "Blog-app.fullname" . }}-frontend:{{ .Values.frontend.service.port }}']
+  restartPolicy: Never
