@@ -239,18 +239,27 @@ affinity: {}
 # ============================================
 # INGRESS (Alternative to LoadBalancer)
 # ============================================
+# ============================================
+# INGRESS (Alternative to LoadBalancer)
+# ============================================
 ingress:
   enabled: true
-  className: "traefik"
-  annotations: {}
+  className: "traefik" # K3s varsayılanı
+  annotations:
+    kubernetes.io/ingress.class: traefik
+    cert-manager.io/cluster-issuer: "letsencrypt-prod" # Ücretsiz SSL fabrikasını bağladık
   hosts:
     - host: devblog.mehmetatademir.com.tr
       paths:
         - path: /
           pathType: Prefix
           backend:
-            service: nginx
-  tls: []
+            serviceName: nginx # Senin chart'ındaki ana giriş noktası
+            servicePort: 80
+  tls:
+    - secretName: devblog-tls-secret # Sertifika buraya kaydedilecek
+      hosts:
+        - devblog.mehmetatademir.com.tr
   # - secretName: blog-tls
   #   hosts:
   #     - devblog.mehmetatademir.com.tr
