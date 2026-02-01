@@ -33,7 +33,7 @@ spec:
             pathType: {{ .pathType }}
             backend:
               service:
-                name: {{ include "blog-app.fullname" $ }}-{{ .backend.service }}
+                name: {{ .backend.service }}
                 port:
                   number: 80
           {{- end }}
