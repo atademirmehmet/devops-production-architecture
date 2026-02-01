@@ -7,28 +7,23 @@
 global:
   namespace: blog-app
   imagePullSecrets: []
-
 # ============================================
 # BACKEND (Node.js/Express)
 # ============================================
 backend:
   enabled: true
   replicaCount: 2
-
   image:
     repository: ghcr.io/your-username/blog-backend
-    tag: "latest"
+    tag: "v1.0.4"
     pullPolicy: Always
-
   service:
     type: ClusterIP
     port: 5000
     targetPort: 5000
-
   env:
     NODE_ENV: production
     PORT: "5000"
-
   envSecrets:
     - name: DATABASE_URL
       secretName: blog-secrets
@@ -36,7 +31,6 @@ backend:
     - name: JWT_SECRET
       secretName: blog-secrets
       secretKey: jwt-secret
-
   resources:
     requests:
       cpu: 100m
@@ -44,7 +38,6 @@ backend:
     limits:
       cpu: 500m
       memory: 512Mi
-
   livenessProbe:
     httpGet:
       path: /api/health
@@ -53,7 +46,6 @@ backend:
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 3
-
   readinessProbe:
     httpGet:
       path: /api/health
@@ -62,30 +54,25 @@ backend:
     periodSeconds: 5
     timeoutSeconds: 3
     failureThreshold: 3
-
   autoscaling:
     enabled: false
     minReplicas: 2
     maxReplicas: 10
     targetCPUUtilizationPercentage: 70
-
 # ============================================
 # FRONTEND (React/Vite served by Nginx)
 # ============================================
 frontend:
   enabled: true
   replicaCount: 2
-
   image:
     repository: ghcr.io/your-username/blog-frontend
-    tag: "latest"
+    tag: "v1.0.4"
     pullPolicy: Always
-
   service:
     type: ClusterIP
     port: 80
     targetPort: 80
-
   resources:
     requests:
       cpu: 50m
@@ -93,7 +80,6 @@ frontend:
     limits:
       cpu: 200m
       memory: 256Mi
-
   livenessProbe:
     httpGet:
       path: /
@@ -102,7 +88,6 @@ frontend:
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 3
-
   readinessProbe:
     httpGet:
       path: /
@@ -111,25 +96,21 @@ frontend:
     periodSeconds: 5
     timeoutSeconds: 3
     failureThreshold: 3
-
   autoscaling:
     enabled: false
     minReplicas: 2
     maxReplicas: 10
     targetCPUUtilizationPercentage: 70
-
 # ============================================
 # NGINX (LoadBalancer - Main Entry Point)
 # ============================================
 nginx:
   enabled: true
   replicaCount: 2
-
   image:
     repository: nginx
     tag: "alpine"
     pullPolicy: IfNotPresent
-
   # LoadBalancer ile dış trafiği yönetim
   service:
     type: LoadBalancer
@@ -137,13 +118,11 @@ nginx:
     targetPort: 80
     # Cloud provider'a özel annotations (örn: AWS, GCP, Azure)
     annotations: {}
-      # service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
-      # service.beta.kubernetes.io/azure-load-balancer-internal: "true"
-
+    # service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    # service.beta.kubernetes.io/azure-load-balancer-internal: "true"
   # ConfigMap ile nginx.conf inject edilecek
   configMap:
     enabled: true
-
   resources:
     requests:
       cpu: 50m
@@ -151,7 +130,6 @@ nginx:
     limits:
       cpu: 200m
       memory: 256Mi
-
   livenessProbe:
     httpGet:
       path: /health
@@ -160,7 +138,6 @@ nginx:
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 3
-
   readinessProbe:
     httpGet:
       path: /health
@@ -169,23 +146,19 @@ nginx:
     periodSeconds: 5
     timeoutSeconds: 3
     failureThreshold: 3
-
 # ============================================
 # POSTGRESQL DATABASE
 # ============================================
 postgresql:
   enabled: true
-
   image:
     repository: postgres
     tag: "15-alpine"
     pullPolicy: IfNotPresent
-
   service:
     type: ClusterIP
     port: 5432
     targetPort: 5432
-
   auth:
     database: blogdb
     username: bloguser
@@ -194,14 +167,12 @@ postgresql:
     secretKeys:
       adminPasswordKey: postgres-password
       userPasswordKey: postgres-password
-
   persistence:
     enabled: true
     storageClass: ""
     accessModes:
       - ReadWriteOnce
     size: 10Gi
-
   resources:
     requests:
       cpu: 100m
@@ -209,7 +180,6 @@ postgresql:
     limits:
       cpu: 500m
       memory: 1Gi
-
   livenessProbe:
     exec:
       command:
@@ -222,7 +192,6 @@ postgresql:
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 3
-
   readinessProbe:
     exec:
       command:
@@ -235,7 +204,6 @@ postgresql:
     periodSeconds: 5
     timeoutSeconds: 3
     failureThreshold: 3
-
 # ============================================
 # SECRETS
 # ============================================
@@ -246,7 +214,6 @@ secrets:
     postgres-password: "blogpass" # Base64'e çevrilecek
     jwt-secret: "your-super-secret-jwt-key-change-in-production"
     database-url: "postgres://bloguser:blogpass@blog-app-postgresql:5432/blogdb"
-
 # ============================================
 # SERVICE ACCOUNT
 # ============================================
@@ -255,7 +222,6 @@ serviceAccount:
   automount: true
   annotations: {}
   name: ""
-
 # ============================================
 # POD SETTINGS
 # ============================================
@@ -263,14 +229,12 @@ podAnnotations: {}
 podLabels: {}
 podSecurityContext: {}
 securityContext: {}
-
 # ============================================
 # NODE AFFINITY & TOLERATIONS
 # ============================================
 nodeSelector: {}
 tolerations: []
 affinity: {}
-
 # ============================================
 # INGRESS (Alternative to LoadBalancer)
 # ============================================
@@ -288,6 +252,6 @@ ingress:
           backend:
             service: nginx
   tls: []
-    # - secretName: blog-tls
-    #   hosts:
-    #     - devblog.mehmetatademir.com.tr
+  # - secretName: blog-tls
+  #   hosts:
+  #     - devblog.mehmetatademir.com.tr
