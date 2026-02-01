@@ -1,12 +1,14 @@
 # ============================================
-# GitLab CI/CD Pipeline - Blog Application (FIXED & BYPASS MODE)
+# GitLab CI/CD Pipeline - Blog Application
+# ============================================
+# Tag-based deployment: v*.*.* formatında tag atınca deploy çalışır
 # ============================================
 
 stages:
-  - test # Kod çalışıyor mu?
-  - sonarcloud # Kod kaliteli mi?
-  - build # Docker image oluştur ve push et
-  - update-manifest # ArgoCD için Helm values güncelle
+  - test
+  - sonarcloud
+  - build
+  - update-manifest
 
 # ============================================
 # GLOBAL VARIABLES
@@ -16,9 +18,16 @@ variables:
   DOCKER_IMAGE_BACKEND: ${CI_REGISTRY_IMAGE}/backend
   DOCKER_IMAGE_FRONTEND: ${CI_REGISTRY_IMAGE}/frontend
   DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_DRIVER: overlay2
   NODE_VERSION: "20-alpine"
   SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
   GIT_DEPTH: "0"
+
+# ============================================
+# DEFAULT - GitLab Shared Runners kullan
+# ============================================
+# GitLab SaaS shared runners varsayılan olarak Docker executor kullanır
+# Özel tag gerekmez
 
 .node_cache: &node_cache
   cache:
@@ -29,7 +38,7 @@ variables:
     policy: pull-push
 
 # ============================================
-# 1. TEST (Hata alsa bile devam etsin diye ayarladım)
+# 1. TEST
 # ============================================
 test:backend:
   stage: test
@@ -39,14 +48,15 @@ test:backend:
     - cd backend
     - npm ci --prefer-offline
   script:
-    - echo "🧪 Backend testleri..."
-    - npm run test -- --coverage || echo "⚠️ Testler başarısız ama PİPELİNE DEVAM EDİYOR..."
+    - echo "Backend testleri..."
+    - npm run test -- --coverage || echo "Testler basarisiz ama devam"
   artifacts:
     when: always
     paths:
       - backend/coverage/
-  allow_failure: true # Test patlasa da devam et!
+  allow_failure: true
   rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_BRANCH == "main"
 
 test:frontend:
@@ -57,20 +67,21 @@ test:frontend:
     - cd frontend
     - npm ci --prefer-offline
   script:
-    - echo "🧪 Frontend testleri..."
-    - npm run test -- --coverage || echo "⚠️ Testler başarısız ama PİPELİNE DEVAM EDİYOR..."
+    - echo "Frontend testleri..."
+    - npm run test -- --coverage || echo "Testler basarisiz ama devam"
     - npm run build
   artifacts:
     when: always
     paths:
       - frontend/dist/
       - frontend/coverage/
-  allow_failure: true # Test patlasa da devam et!
+  allow_failure: true
   rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_BRANCH == "main"
 
 # ============================================
-# 2. SONARCLOUD (Quality Gate Bypass Edildi)
+# 2. SONARCLOUD
 # ============================================
 sonarcloud:
   stage: sonarcloud
@@ -82,7 +93,7 @@ sonarcloud:
     paths:
       - .sonar/cache
   script:
-    - echo "🔍 SonarCloud analizi (SONUCU BEKLEMEDEN GEÇECEK)..."
+    - echo "SonarCloud analizi..."
     - sonar-scanner
       -Dsonar.projectKey=${SONAR_PROJECT_KEY}
       -Dsonar.organization=${SONAR_ORGANIZATION}
@@ -90,7 +101,7 @@ sonarcloud:
       -Dsonar.host.url=https://sonarcloud.io
       -Dsonar.token=${SONAR_TOKEN}
       -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info,frontend/coverage/lcov.info
-      -Dsonar.qualitygate.wait=false # <--- İŞTE ÇÖZÜM BU! Sonucu bekleme, devam et.
+      -Dsonar.qualitygate.wait=false
   dependencies:
     - test:backend
     - test:frontend
@@ -99,7 +110,7 @@ sonarcloud:
   allow_failure: true
 
 # ============================================
-# 3. BUILD
+# 3. BUILD (Sadece TAG ile calısır)
 # ============================================
 build:backend:
   stage: build
@@ -109,13 +120,13 @@ build:backend:
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
-    - echo "🏗️ Backend Build..."
+    - echo "Backend Build - Tag $CI_COMMIT_TAG"
     - cd backend
-    - docker build --cache-from ${DOCKER_IMAGE_BACKEND}:latest --tag ${DOCKER_IMAGE_BACKEND}:${CI_COMMIT_SHA} --tag ${DOCKER_IMAGE_BACKEND}:latest .
-    - docker push ${DOCKER_IMAGE_BACKEND}:${CI_COMMIT_SHA}
+    - docker build -t ${DOCKER_IMAGE_BACKEND}:${CI_COMMIT_TAG} -t ${DOCKER_IMAGE_BACKEND}:latest .
+    - docker push ${DOCKER_IMAGE_BACKEND}:${CI_COMMIT_TAG}
     - docker push ${DOCKER_IMAGE_BACKEND}:latest
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
 build:frontend:
   stage: build
@@ -125,16 +136,16 @@ build:frontend:
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
-    - echo "🏗️ Frontend Build..."
+    - echo "Frontend Build - Tag $CI_COMMIT_TAG"
     - cd frontend
-    - docker build --cache-from ${DOCKER_IMAGE_FRONTEND}:latest --tag ${DOCKER_IMAGE_FRONTEND}:${CI_COMMIT_SHA} --tag ${DOCKER_IMAGE_FRONTEND}:latest .
-    - docker push ${DOCKER_IMAGE_FRONTEND}:${CI_COMMIT_SHA}
+    - docker build -t ${DOCKER_IMAGE_FRONTEND}:${CI_COMMIT_TAG} -t ${DOCKER_IMAGE_FRONTEND}:latest .
+    - docker push ${DOCKER_IMAGE_FRONTEND}:${CI_COMMIT_TAG}
     - docker push ${DOCKER_IMAGE_FRONTEND}:latest
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
 # ============================================
-# 4. UPDATE MANIFEST (Hata ayıklama modu)
+# 4. UPDATE MANIFEST (Sadece TAG ile calısır)
 # ============================================
 update-manifest:
   stage: update-manifest
@@ -144,21 +155,15 @@ update-manifest:
     - git config --global user.email "ci-bot@gitlab.com"
     - git config --global user.name "GitLab CI Bot"
   script:
-    - echo "📦 Helm values güncelleniyor..."
-    - git checkout -B main
-    - git pull origin main
-
-    # Versiyonu güncelle
-    - yq eval -i ".backend.image.tag = \"${CI_COMMIT_SHA}\" | .frontend.image.tag = \"${CI_COMMIT_SHA}\"" helm/Blog-app/values.yaml
-
-    # Debug: Değişikliği göster (Loglarda ne değişti görelim)
-    - git diff helm/Blog-app/values.yaml
-
-    # Commit ve Push
+    - echo "Helm values guncelleniyor - Tag $CI_COMMIT_TAG"
+    - git clone https://oauth2:${GITLAB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git repo
+    - cd repo
+    - yq eval -i ".backend.image.tag = \"${CI_COMMIT_TAG}\" | .frontend.image.tag = \"${CI_COMMIT_TAG}\"" helm/Blog-app/values.yaml
     - git add helm/Blog-app/values.yaml
-    - git commit -m "Deploy:${CI_COMMIT_SHA} [skip ci]" || echo "No changes"
-
-    # Burası hata verirse Token yetkisiz demektir
-    - git push https://oauth2:${GITLAB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git main
+    - git commit -m "Deploy ${CI_COMMIT_TAG} [skip ci]" || echo "No changes"
+    - git push origin main
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+  environment:
+    name: production
+    url: https://devblog.mehmetatademir.com.tr
