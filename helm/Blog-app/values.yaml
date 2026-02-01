@@ -1,21 +1,23 @@
+# Default values for Blog-app.
+# This is a YAML-formatted file.
+
 # ============================================
 # GLOBAL SETTINGS
 # ============================================
 global:
-  namespace: default
-  imagePullSecrets:
-    - name: gitlab-registry-secret
+  namespace: blog-app
+  imagePullSecrets: []
 
 # ============================================
 # BACKEND (Node.js/Express)
 # ============================================
 backend:
   enabled: true
-  replicaCount: 1 # Kaynak tasarrufu için şimdilik 1 yapalım
+  replicaCount: 2
 
   image:
-    repository: registry.gitlab.com/atademirmehmet/blog-app/backend
-    tag: "latest" # Pipeline'ın hangi tag'i basıyorsa onu yazabilirsin (örn: v1.0.4)
+    repository: ghcr.io/your-username/blog-backend
+    tag: "latest"
     pullPolicy: Always
 
   service:
@@ -35,21 +37,47 @@ backend:
       secretName: blog-secrets
       secretKey: jwt-secret
 
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  livenessProbe:
+    httpGet:
+      path: /api/health
+      port: 5000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /api/health
+      port: 5000
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
   autoscaling:
     enabled: false
-    minReplicas: 1
-    maxReplicas: 3
+    minReplicas: 2
+    maxReplicas: 10
     targetCPUUtilizationPercentage: 70
 
 # ============================================
-# FRONTEND (React/Vite)
+# FRONTEND (React/Vite served by Nginx)
 # ============================================
 frontend:
   enabled: true
-  replicaCount: 1
+  replicaCount: 2
 
   image:
-    repository: registry.gitlab.com/atademirmehmet/blog-app/frontend
+    repository: ghcr.io/your-username/blog-frontend
     tag: "latest"
     pullPolicy: Always
 
@@ -58,31 +86,89 @@ frontend:
     port: 80
     targetPort: 80
 
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+  livenessProbe:
+    httpGet:
+      path: /
+      port: 80
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /
+      port: 80
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
   autoscaling:
     enabled: false
-    minReplicas: 1
-    maxReplicas: 3
+    minReplicas: 2
+    maxReplicas: 10
     targetCPUUtilizationPercentage: 70
 
 # ============================================
-# NGINX (Ana Giriş Noktası)
+# NGINX (LoadBalancer - Main Entry Point)
 # ============================================
 nginx:
   enabled: true
-  replicaCount: 1
+  replicaCount: 2
 
   image:
     repository: nginx
     tag: "alpine"
     pullPolicy: IfNotPresent
 
+  # LoadBalancer ile dış trafiği yönetim
   service:
-    type: LoadBalancer # K3s üzerinde MetalLB veya Traefik IP'si alacak
+    type: LoadBalancer
     port: 80
     targetPort: 80
+    # Cloud provider'a özel annotations (örn: AWS, GCP, Azure)
+    annotations: {}
+      # service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+      # service.beta.kubernetes.io/azure-load-balancer-internal: "true"
 
+  # ConfigMap ile nginx.conf inject edilecek
   configMap:
     enabled: true
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+  livenessProbe:
+    httpGet:
+      path: /health
+      port: 80
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /health
+      port: 80
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
 
 # ============================================
 # POSTGRESQL DATABASE
@@ -103,6 +189,7 @@ postgresql:
   auth:
     database: blogdb
     username: bloguser
+    # Secret'dan okunacak
     existingSecret: blog-secrets
     secretKeys:
       adminPasswordKey: postgres-password
@@ -110,25 +197,97 @@ postgresql:
 
   persistence:
     enabled: true
-    size: 5Gi # 10Gi fazla olabilir, 5Gi şimdilik yeterli
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+    size: 10Gi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+  livenessProbe:
+    exec:
+      command:
+        - pg_isready
+        - -U
+        - bloguser
+        - -d
+        - blogdb
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    exec:
+      command:
+        - pg_isready
+        - -U
+        - bloguser
+        - -d
+        - blogdb
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
 
 # ============================================
-# SECRETS (Base64 değil, Helm bunu otomatik yönetir)
+# SECRETS
 # ============================================
 secrets:
   enabled: true
   name: blog-secrets
   data:
-    postgres-password: "blogpass"
-    jwt-secret: "glpat-YAPAVQqCHi62Wks8pqdF3G86MQp1OmowbGZsCw"
+    postgres-password: "blogpass" # Base64'e çevrilecek
+    jwt-secret: "your-super-secret-jwt-key-change-in-production"
     database-url: "postgres://bloguser:blogpass@blog-app-postgresql:5432/blogdb"
 
 # ============================================
-# DİĞER STANDART AYARLAR
+# SERVICE ACCOUNT
 # ============================================
 serviceAccount:
   create: true
-  name: "blog-app-sa"
+  automount: true
+  annotations: {}
+  name: ""
 
+# ============================================
+# POD SETTINGS
+# ============================================
+podAnnotations: {}
+podLabels: {}
+podSecurityContext: {}
+securityContext: {}
+
+# ============================================
+# NODE AFFINITY & TOLERATIONS
+# ============================================
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# ============================================
+# INGRESS (Alternative to LoadBalancer)
+# ============================================
 ingress:
-  enabled: false # Şimdilik LoadBalancer üzerinden gidelim, kafa karışmasın
+  enabled: false
+  className: "nginx"
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+  hosts:
+    - host: devblog.mehmetatademir.com.tr
+      paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service: nginx
+  tls: []
+    # - secretName: blog-tls
+    #   hosts:
+    #     - devblog.mehmetatademir.com.tr
