@@ -2,6 +2,7 @@
 # GitLab CI/CD Pipeline - Blog Application
 # ============================================
 # Tag-based deployment: v*.*.* formatında tag atınca deploy çalışır
+# Enterprise best practices uygulanmış
 # ============================================
 
 stages:
@@ -24,10 +25,11 @@ variables:
   GIT_DEPTH: "0"
 
 # ============================================
-# DEFAULT - GitLab Shared Runners kullan
+# DEFAULT - GitLab SaaS Shared Runners
 # ============================================
-# GitLab SaaS shared runners varsayılan olarak Docker executor kullanır
-# Özel tag gerekmez
+default:
+  tags:
+    - saas-linux-medium-amd64 # GitLab SaaS shared runners
 
 .node_cache: &node_cache
   cache:
@@ -38,7 +40,7 @@ variables:
     policy: pull-push
 
 # ============================================
-# 1. TEST
+# 1. TEST - Her commit ve tag'de çalışır
 # ============================================
 test:backend:
   stage: test
@@ -48,12 +50,13 @@ test:backend:
     - cd backend
     - npm ci --prefer-offline
   script:
-    - echo "Backend testleri..."
-    - npm run test -- --coverage || echo "Testler basarisiz ama devam"
+    - echo "🧪 Backend testleri çalıştırılıyor..."
+    - npm run test -- --coverage || echo "Testler başarısız ama devam"
   artifacts:
     when: always
     paths:
       - backend/coverage/
+    expire_in: 1 week
   allow_failure: true
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
@@ -67,21 +70,22 @@ test:frontend:
     - cd frontend
     - npm ci --prefer-offline
   script:
-    - echo "Frontend testleri..."
-    - npm run test -- --coverage || echo "Testler basarisiz ama devam"
+    - echo "🧪 Frontend testleri çalıştırılıyor..."
+    - npm run test -- --coverage || echo "Testler başarısız ama devam"
     - npm run build
   artifacts:
     when: always
     paths:
       - frontend/dist/
       - frontend/coverage/
+    expire_in: 1 week
   allow_failure: true
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_BRANCH == "main"
 
 # ============================================
-# 2. SONARCLOUD
+# 2. SONARCLOUD - Her commit ve tag'de çalışır
 # ============================================
 sonarcloud:
   stage: sonarcloud
@@ -93,7 +97,7 @@ sonarcloud:
     paths:
       - .sonar/cache
   script:
-    - echo "SonarCloud analizi..."
+    - echo "🔍 SonarCloud analizi çalıştırılıyor..."
     - sonar-scanner
       -Dsonar.projectKey=${SONAR_PROJECT_KEY}
       -Dsonar.organization=${SONAR_ORGANIZATION}
@@ -102,25 +106,34 @@ sonarcloud:
       -Dsonar.token=${SONAR_TOKEN}
       -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info,frontend/coverage/lcov.info
       -Dsonar.qualitygate.wait=false
-  dependencies:
-    - test:backend
-    - test:frontend
+  needs:
+    - job: test:backend
+      optional: true
+    - job: test:frontend
+      optional: true
   rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
     - if: $CI_COMMIT_BRANCH == "main"
   allow_failure: true
 
 # ============================================
-# 3. BUILD (Sadece TAG ile calısır)
+# 3. BUILD - Sadece TAG ile çalışır
 # ============================================
 build:backend:
   stage: build
   image: docker:24
   services:
     - docker:24-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_CERT_PATH: "/certs/client"
+    DOCKER_TLS_VERIFY: 1
   before_script:
+    - echo "🐳 Docker login..."
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
-    - echo "Backend Build - Tag $CI_COMMIT_TAG"
+    - echo "🏗️ Backend Build - Tag $CI_COMMIT_TAG"
     - cd backend
     - docker build -t ${DOCKER_IMAGE_BACKEND}:${CI_COMMIT_TAG} -t ${DOCKER_IMAGE_BACKEND}:latest .
     - docker push ${DOCKER_IMAGE_BACKEND}:${CI_COMMIT_TAG}
@@ -133,10 +146,16 @@ build:frontend:
   image: docker:24
   services:
     - docker:24-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_CERT_PATH: "/certs/client"
+    DOCKER_TLS_VERIFY: 1
   before_script:
+    - echo "🐳 Docker login..."
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
-    - echo "Frontend Build - Tag $CI_COMMIT_TAG"
+    - echo "🏗️ Frontend Build - Tag $CI_COMMIT_TAG"
     - cd frontend
     - docker build -t ${DOCKER_IMAGE_FRONTEND}:${CI_COMMIT_TAG} -t ${DOCKER_IMAGE_FRONTEND}:latest .
     - docker push ${DOCKER_IMAGE_FRONTEND}:${CI_COMMIT_TAG}
@@ -145,7 +164,7 @@ build:frontend:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
 # ============================================
-# 4. UPDATE MANIFEST (Sadece TAG ile calısır)
+# 4. UPDATE MANIFEST - Sadece TAG ile çalışır
 # ============================================
 update-manifest:
   stage: update-manifest
@@ -155,13 +174,16 @@ update-manifest:
     - git config --global user.email "ci-bot@gitlab.com"
     - git config --global user.name "GitLab CI Bot"
   script:
-    - echo "Helm values guncelleniyor - Tag $CI_COMMIT_TAG"
+    - echo "📦 Helm values güncelleniyor - Tag $CI_COMMIT_TAG"
     - git clone https://oauth2:${GITLAB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git repo
     - cd repo
     - yq eval -i ".backend.image.tag = \"${CI_COMMIT_TAG}\" | .frontend.image.tag = \"${CI_COMMIT_TAG}\"" helm/Blog-app/values.yaml
     - git add helm/Blog-app/values.yaml
-    - git commit -m "Deploy ${CI_COMMIT_TAG} [skip ci]" || echo "No changes"
+    - git commit -m "chore: deploy ${CI_COMMIT_TAG} [skip ci]" || echo "No changes"
     - git push origin main
+  needs:
+    - build:backend
+    - build:frontend
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   environment:
