@@ -2,9 +2,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "Blog-app.fullname" . }}-frontend
+  name: {{ include "blog-app.fullname" . }}-frontend
   labels:
-    {{- include "Blog-app.labels" . | nindent 4 }}
+    {{- include "blog-app.labels" . | nindent 4 }}
     app.kubernetes.io/component: frontend
 spec:
   {{- if not .Values.frontend.autoscaling.enabled }}
@@ -12,7 +12,7 @@ spec:
   {{- end }}
   selector:
     matchLabels:
-      {{- include "Blog-app.selectorLabels" . | nindent 6 }}
+      {{- include "blog-app.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: frontend
   template:
     metadata:
@@ -21,14 +21,14 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
-        {{- include "Blog-app.selectorLabels" . | nindent 8 }}
+        {{- include "blog-app.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: frontend
     spec:
       {{- with .Values.global.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      serviceAccountName: {{ include "Blog-app.serviceAccountName" . }}
+      serviceAccountName: {{ include "blog-app.serviceAccountName" . }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}

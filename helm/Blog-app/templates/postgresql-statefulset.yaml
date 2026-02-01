@@ -2,16 +2,16 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: {{ include "Blog-app.fullname" . }}-postgresql
+  name: {{ include "blog-app.fullname" . }}-postgresql
   labels:
-    {{- include "Blog-app.labels" . | nindent 4 }}
+    {{- include "blog-app.labels" . | nindent 4 }}
     app.kubernetes.io/component: postgresql
 spec:
-  serviceName: {{ include "Blog-app.fullname" . }}-postgresql
+  serviceName: {{ include "blog-app.fullname" . }}-postgresql
   replicas: 1
   selector:
     matchLabels:
-      {{- include "Blog-app.selectorLabels" . | nindent 6 }}
+      {{- include "blog-app.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: postgresql
   template:
     metadata:
@@ -20,14 +20,14 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
-        {{- include "Blog-app.selectorLabels" . | nindent 8 }}
+        {{- include "blog-app.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: postgresql
     spec:
       {{- with .Values.global.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      serviceAccountName: {{ include "Blog-app.serviceAccountName" . }}
+      serviceAccountName: {{ include "blog-app.serviceAccountName" . }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
@@ -88,7 +88,7 @@ spec:
     - metadata:
         name: data
         labels:
-          {{- include "Blog-app.selectorLabels" . | nindent 10 }}
+          {{- include "blog-app.selectorLabels" . | nindent 10 }}
           app.kubernetes.io/component: postgresql
       spec:
         accessModes:

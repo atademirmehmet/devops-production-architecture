@@ -86,3 +86,165 @@
       environment:
         KUBECONFIG: /etc/rancher/k3s/k3s.yaml
       ignore_errors: true
+
+# --- ARGOCD KURULUMU ---
+- name: ArgoCD Kurulumu ve Uygulama Tanımı
+  hosts: master
+  become: true
+  vars:
+    gitlab_registry: "registry.gitlab.com"
+    gitlab_username: "{{ lookup('env', 'GITLAB_USERNAME') | default('atademirmehmet', true) }}"
+    gitlab_token: "{{ lookup('env', 'GITLAB_TOKEN') }}"
+    gitlab_repo: "https://gitlab.com/atademirmehmet/blog-app.git"
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  tasks:
+    - name: ArgoCD namespace oluştur
+      command: kubectl create namespace argocd
+      ignore_errors: true
+
+    - name: ArgoCD Helm repo ekle
+      command: helm repo add argo https://argoproj.github.io/argo-helm
+      ignore_errors: true
+
+    - name: Helm repo güncelle
+      command: helm repo update
+
+    - name: ArgoCD'yi Helm ile kur
+      shell: |
+        helm upgrade --install argocd argo/argo-cd \
+          --namespace argocd \
+          --set server.service.type=NodePort \
+          --set server.service.nodePortHttp=30080 \
+          --set server.service.nodePortHttps=30443 \
+          --set configs.params."server\.insecure"=true \
+          --wait --timeout 5m
+      register: argocd_install
+      retries: 2
+      delay: 30
+
+    - name: ArgoCD hazır olana kadar bekle
+      command: kubectl wait --for=condition=available --timeout=300s deployment/argocd-server -n argocd
+      retries: 3
+      delay: 10
+
+    - name: ArgoCD admin şifresini al
+      shell: kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+      register: argocd_password
+      ignore_errors: true
+
+    - name: ArgoCD bilgilerini göster
+      debug:
+        msg: |
+          ==========================================
+          ArgoCD Kurulumu Tamamlandı!
+          ==========================================
+          URL: http://{{ inventory_hostname }}:30080
+          Kullanıcı: admin
+          Şifre: {{ argocd_password.stdout | default('Şifre alınamadı') }}
+          ==========================================
+
+    # --- GITLAB REGISTRY SECRET ---
+    - name: GitLab Registry Secret oluştur (default namespace)
+      shell: |
+        kubectl create secret docker-registry gitlab-registry-secret \
+          --docker-server={{ gitlab_registry }} \
+          --docker-username={{ gitlab_username }} \
+          --docker-password={{ gitlab_token }} \
+          --namespace=default
+      ignore_errors: true
+      when: gitlab_token is defined and gitlab_token != ""
+
+    # --- ARGOCD GITLAB REPO SECRET (for cloning private repo) ---
+    - name: ArgoCD GitLab Repo Secret oluştur
+      copy:
+        dest: /tmp/argocd-repo-secret.yaml
+        content: |
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: gitlab-repo-creds
+            namespace: argocd
+            labels:
+              argocd.argoproj.io/secret-type: repository
+          stringData:
+            type: git
+            url: {{ gitlab_repo }}
+            username: {{ gitlab_username }}
+            password: {{ gitlab_token }}
+      when: gitlab_token is defined and gitlab_token != ""
+
+    - name: ArgoCD GitLab Repo Secret uygula
+      command: kubectl apply -f /tmp/argocd-repo-secret.yaml
+      when: gitlab_token is defined and gitlab_token != ""
+
+    # --- ARGOCD INGRESS ---
+    - name: ArgoCD Ingress manifest oluştur
+      copy:
+        dest: /tmp/argocd-ingress.yaml
+        content: |
+          apiVersion: networking.k8s.io/v1
+          kind: Ingress
+          metadata:
+            name: argocd-server-ingress
+            namespace: argocd
+            annotations:
+              nginx.ingress.kubernetes.io/ssl-passthrough: "true"
+              nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+          spec:
+            ingressClassName: traefik
+            rules:
+              - host: argocddevblog.mehmetatademir.com.tr
+                http:
+                  paths:
+                    - path: /
+                      pathType: Prefix
+                      backend:
+                        service:
+                          name: argocd-server
+                          port:
+                            number: 80
+
+    - name: ArgoCD Ingress uygula
+      command: kubectl apply -f /tmp/argocd-ingress.yaml
+
+    # --- ARGOCD APPLICATION ---
+    - name: ArgoCD Application manifest oluştur
+      copy:
+        dest: /tmp/argocd-blog-app.yaml
+        content: |
+          apiVersion: argoproj.io/v1alpha1
+          kind: Application
+          metadata:
+            name: blog-app
+            namespace: argocd
+          spec:
+            project: default
+            source:
+              repoURL: {{ gitlab_repo }}
+              targetRevision: main
+              path: helm/Blog-app
+            destination:
+              server: https://kubernetes.default.svc
+              namespace: default
+            syncPolicy:
+              automated:
+                prune: true
+                selfHeal: true
+              syncOptions:
+                - CreateNamespace=true
+
+    - name: ArgoCD Application uygula
+      command: kubectl apply -f /tmp/argocd-blog-app.yaml
+
+    - name: Kurulum özeti
+      debug:
+        msg: |
+          ==========================================
+          KURULUM TAMAMLANDI!
+          ==========================================
+          ArgoCD URL: http://argocddevblog.mehmetatademir.com.tr
+          Kullanıcı: admin
+          Şifre: {{ argocd_password.stdout | default('Şifre alınamadı') }}
+          Blog-app: ArgoCD tarafından otomatik deploy edilecek
+          ==========================================

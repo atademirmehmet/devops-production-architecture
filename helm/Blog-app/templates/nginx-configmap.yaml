@@ -2,9 +2,9 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "Blog-app.fullname" . }}-nginx-config
+  name: {{ include "blog-app.fullname" . }}-nginx-config
   labels:
-    {{- include "Blog-app.labels" . | nindent 4 }}
+    {{- include "blog-app.labels" . | nindent 4 }}
     app.kubernetes.io/component: nginx
 data:
   nginx.conf: |
@@ -49,13 +49,13 @@ data:
         # Upstream Backends
         upstream backend {
             least_conn;
-            server {{ include "Blog-app.fullname" . }}-backend:{{ .Values.backend.service.port }};
+            server {{ include "blog-app.fullname" . }}-backend:{{ .Values.backend.service.port }};
             keepalive 32;
         }
 
         upstream frontend {
             least_conn;
-            server {{ include "Blog-app.fullname" . }}-frontend:{{ .Values.frontend.service.port }};
+            server {{ include "blog-app.fullname" . }}-frontend:{{ .Values.frontend.service.port }};
             keepalive 32;
         }
 

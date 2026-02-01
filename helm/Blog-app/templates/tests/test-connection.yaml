@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: "{{ include "Blog-app.fullname" . }}-test-connection"
+  name: "{{ include "blog-app.fullname" . }}-test-connection"
   labels:
-    {{- include "Blog-app.labels" . | nindent 4 }}
+    {{- include "blog-app.labels" . | nindent 4 }}
   annotations:
     "helm.sh/hook": test
 spec:
@@ -11,13 +11,13 @@ spec:
     - name: wget-nginx
       image: busybox
       command: ['wget']
-      args: ['--spider', '-q', '{{ include "Blog-app.fullname" . }}-nginx:{{ .Values.nginx.service.port }}/health']
+      args: ['--spider', '-q', '{{ include "blog-app.fullname" . }}-nginx:{{ .Values.nginx.service.port }}/health']
     - name: wget-backend
       image: busybox
       command: ['wget']
-      args: ['--spider', '-q', '{{ include "Blog-app.fullname" . }}-backend:{{ .Values.backend.service.port }}/api/health']
+      args: ['--spider', '-q', '{{ include "blog-app.fullname" . }}-backend:{{ .Values.backend.service.port }}/api/health']
     - name: wget-frontend
       image: busybox
       command: ['wget']
-      args: ['--spider', '-q', '{{ include "Blog-app.fullname" . }}-frontend:{{ .Values.frontend.service.port }}']
+      args: ['--spider', '-q', '{{ include "blog-app.fullname" . }}-frontend:{{ .Values.frontend.service.port }}']
   restartPolicy: Never
