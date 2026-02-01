@@ -6,7 +6,8 @@
 # ============================================
 global:
   namespace: blog-app
-  imagePullSecrets: []
+  imagePullSecrets:
+    - name: gitlab-registry-secret
 # ============================================
 # BACKEND (Node.js/Express)
 # ============================================
@@ -14,7 +15,7 @@ backend:
   enabled: true
   replicaCount: 2
   image:
-    repository: ghcr.io/your-username/blog-backend
+    repository: registry.gitlab.com/atademirmehmet/blog-app/backend
     tag: "v1.0.6"
     pullPolicy: Always
   service:
@@ -66,7 +67,7 @@ frontend:
   enabled: true
   replicaCount: 2
   image:
-    repository: ghcr.io/your-username/blog-frontend
+    repository: registry.gitlab.com/atademirmehmet/blog-app/frontend
     tag: "v1.0.6"
     pullPolicy: Always
   service:
