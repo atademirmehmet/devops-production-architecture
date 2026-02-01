@@ -35,6 +35,12 @@ backend:
       secretName: blog-secrets
       secretKey: jwt-secret
 
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 70
+
 # ============================================
 # FRONTEND (React/Vite)
 # ============================================
@@ -51,6 +57,12 @@ frontend:
     type: ClusterIP
     port: 80
     targetPort: 80
+
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 70
 
 # ============================================
 # NGINX (Ana Giriş Noktası)
