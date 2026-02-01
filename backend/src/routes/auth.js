@@ -13,6 +13,44 @@ const generateToken = (userId) => {
     return jwt.sign({ userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 };
 
+// List of blocked/fake email domains
+const blockedEmailDomains = [
+    'example.com', 'example.org', 'example.net',
+    'test.com', 'test.org', 'test.net',
+    'fake.com', 'fake.org', 'fake.net',
+    'temp.com', 'temporary.com',
+    'mailinator.com', 'guerrillamail.com', 'throwaway.com',
+    'tempmail.com', 'fakeinbox.com', 'trashmail.com',
+    'yopmail.com', '10minutemail.com', 'discard.email'
+];
+
+// Validate email format and domain
+const validateEmail = (email) => {
+    // Check for spaces
+    if (/\s/.test(email)) {
+        return { valid: false, error: 'E-posta adresi boşluk içeremez' };
+    }
+
+    // Basic email format check
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        return { valid: false, error: 'Geçerli bir e-posta adresi girin' };
+    }
+
+    // Extract domain from email
+    const domain = email.split('@')[1]?.toLowerCase();
+    if (!domain) {
+        return { valid: false, error: 'Geçerli bir e-posta adresi girin' };
+    }
+
+    // Check against blocked domains
+    if (blockedEmailDomains.includes(domain)) {
+        return { valid: false, error: 'Bu e-posta domain\'i kabul edilmiyor. Gerçek bir e-posta adresi kullanın' };
+    }
+
+    return { valid: true };
+};
+
 // Register
 router.post('/register', async (req, res) => {
     try {
@@ -21,6 +59,17 @@ router.post('/register', async (req, res) => {
         // Validation
         if (!username || !email || !password) {
             return res.status(400).json({ error: 'Username, email, and password are required' });
+        }
+
+        // Validate email
+        const emailValidation = validateEmail(email.trim());
+        if (!emailValidation.valid) {
+            return res.status(400).json({ error: emailValidation.error });
+        }
+
+        // Check for spaces in username
+        if (/\s/.test(username)) {
+            return res.status(400).json({ error: 'Kullanıcı adı boşluk içeremez' });
         }
 
         if (password.length < 6) {

@@ -13,11 +13,62 @@ const Register = () => {
     const { register } = useAuth();
     const navigate = useNavigate();
 
+    // List of blocked/fake email domains
+    const blockedDomains = [
+        'example.com', 'example.org', 'example.net',
+        'test.com', 'test.org', 'test.net',
+        'fake.com', 'fake.org', 'fake.net',
+        'temp.com', 'temporary.com',
+        'mailinator.com', 'guerrillamail.com', 'throwaway.com',
+        'tempmail.com', 'fakeinbox.com', 'trashmail.com',
+        'yopmail.com', '10minutemail.com', 'discard.email'
+    ];
+
+    // Validate email format and domain
+    const validateEmail = (email) => {
+        // Check for spaces
+        if (/\s/.test(email)) {
+            return { valid: false, error: 'E-posta adresi boşluk içeremez' };
+        }
+
+        // Basic email format check
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            return { valid: false, error: 'Geçerli bir e-posta adresi girin' };
+        }
+
+        // Extract domain from email
+        const domain = email.split('@')[1]?.toLowerCase();
+        if (!domain) {
+            return { valid: false, error: 'Geçerli bir e-posta adresi girin' };
+        }
+
+        // Check against blocked domains
+        if (blockedDomains.includes(domain)) {
+            return { valid: false, error: 'Bu e-posta domain\'i kabul edilmiyor. Gerçek bir e-posta adresi kullanın' };
+        }
+
+        return { valid: true };
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (!username || !email || !password || !confirmPassword) {
             toast.error('Please fill in all fields');
+            return;
+        }
+
+        // Validate email
+        const emailValidation = validateEmail(email.trim());
+        if (!emailValidation.valid) {
+            toast.error(emailValidation.error);
+            return;
+        }
+
+        // Check for spaces in username
+        if (/\s/.test(username)) {
+            toast.error('Kullanıcı adı boşluk içeremez');
             return;
         }
 
