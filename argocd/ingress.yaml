@@ -4,10 +4,10 @@ metadata:
   name: argocd-server-ingress
   namespace: argocd
   annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod # Rancher ile gelen sertifika servisini kullan
+    cert-manager.io/cluster-issuer: letsencrypt-prod
     kubernetes.io/ingress.class: traefik
-    traefik.ingress.kubernetes.io/router.entrypoints: websecure
-    traefik.ingress.kubernetes.io/service.serversscheme: https
+    # DİKKAT: HTTPS zorlama satırlarını SİLDİK.
+    # Artık standart ve temiz bir bağlantı kuracak.
 spec:
   rules:
     - host: argocddevblog.mehmetatademir.com.tr
@@ -19,7 +19,7 @@ spec:
               service:
                 name: argocd-server
                 port:
-                  number: 443
+                  number: 80 # <-- Portu tekrar 80 yaptık (HTTP)
   tls:
     - hosts:
         - argocddevblog.mehmetatademir.com.tr
