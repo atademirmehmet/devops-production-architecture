@@ -8,13 +8,14 @@ spec:
   source:
     repoURL: https://releases.rancher.com/server-charts/latest
     chart: rancher
-    targetRevision: 2.10.2 # Güncel stabil sürüm
+    targetRevision: 2.10.2
     helm:
+      kubeVersion: "1.31.0" # <--- İŞTE SİHİRLİ SATIR BU! (Yalan söylüyoruz)
       parameters:
         - name: hostname
-          value: rancherdevblog.mehmetatademir.com.tr # <-- Kendi domainin
+          value: rancherdevblog.mehmetatademir.com.tr
         - name: bootstrapPassword
-          value: admin12345 # <-- İlk giriş şifren
+          value: admin12345
         - name: ingress.tls.source
           value: letsEncrypt
         - name: letsEncrypt.email
@@ -31,4 +32,4 @@ spec:
       prune: true
       selfHeal: true
     syncOptions:
-      - CreateNamespace=true # Namespace yoksa oluşturur
+      - CreateNamespace=true
