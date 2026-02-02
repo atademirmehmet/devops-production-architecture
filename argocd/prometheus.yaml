@@ -10,7 +10,6 @@ spec:
     chart: kube-prometheus-stack
     targetRevision: 61.3.2
     helm:
-      # values kısmındaki çizgiye (|) ve altındaki boşluklara DİKKAT
       values: |
         grafana:
           adminPassword: "admin"
@@ -26,7 +25,6 @@ spec:
               - secretName: grafana-tls
                 hosts:
                   - devbloggrafana.mehmetatademir.com.tr
-
         prometheus:
           prometheusSpec:
             serviceMonitorSelectorNilUsesHelmValues: false
@@ -47,3 +45,4 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - ServerSideApply=true # <--- İŞTE ÇÖZÜM BU SATIRDA! 🚀
