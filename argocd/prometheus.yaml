@@ -13,6 +13,17 @@ spec:
       values: |
         grafana:
           adminPassword: "admin"
+          
+          # --- LOKI BAĞLANTISI BURADA BAŞLIYOR ---
+          additionalDataSources:
+            - name: Loki
+              type: loki
+              # Burası Loki'nin dükkan adresi. Grafana gidip logları buradan alacak.
+              url: http://loki-stack.monitoring.svc.cluster.local:3100
+              access: proxy
+              isDefault: false
+          # --- LOKI BAĞLANTISI BURADA BİTİYOR ---
+
           ingress:
             enabled: true
             ingressClassName: traefik
@@ -25,6 +36,7 @@ spec:
               - secretName: grafana-tls
                 hosts:
                   - devbloggrafana.mehmetatademir.com.tr
+
         prometheus:
           prometheusSpec:
             serviceMonitorSelectorNilUsesHelmValues: false
@@ -45,4 +57,4 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-      - ServerSideApply=true # <--- İŞTE ÇÖZÜM BU SATIRDA! 🚀
+      - ServerSideApply=true
