@@ -1,0 +1,34 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rancher
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://releases.rancher.com/server-charts/latest
+    chart: rancher
+    targetRevision: 2.10.2 # Güncel stabil sürüm
+    helm:
+      parameters:
+        - name: hostname
+          value: rancherdevblog.mehmetatademir.com.tr # <-- Kendi domainin
+        - name: bootstrapPassword
+          value: admin12345 # <-- İlk giriş şifren
+        - name: ingress.tls.source
+          value: letsEncrypt
+        - name: letsEncrypt.email
+          value: atademirmehmet@gmail.com
+        - name: letsEncrypt.ingress.class
+          value: traefik
+        - name: replicas
+          value: "1"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cattle-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true # Namespace yoksa oluşturur
