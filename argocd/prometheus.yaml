@@ -14,15 +14,15 @@ spec:
         grafana:
           adminPassword: "admin"
           
-          # --- LOKI BAĞLANTISI BURADA BAŞLIYOR ---
+          # --- DÜZELTİLEN KISIM ---
           additionalDataSources:
             - name: Loki
               type: loki
-              # Burası Loki'nin dükkan adresi. Grafana gidip logları buradan alacak.
-              url: http://loki-stack.monitoring.svc.cluster.local:3100
+              # Doğru adres burası: logging-stack-loki
+              url: http://logging-stack-loki.monitoring.svc.cluster.local:3100
               access: proxy
               isDefault: false
-          # --- LOKI BAĞLANTISI BURADA BİTİYOR ---
+          # ------------------------
 
           ingress:
             enabled: true
