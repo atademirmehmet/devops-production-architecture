@@ -55,7 +55,7 @@ test:backend:
   artifacts:
     when: always
     paths:
-      - backend/coverage/
+      - backend/node_modules/
     expire_in: 1 week
   allow_failure: true
   rules:
@@ -77,7 +77,6 @@ test:frontend:
     when: always
     paths:
       - frontend/dist/
-      - frontend/coverage/
     expire_in: 1 week
   allow_failure: true
   rules:
@@ -104,7 +103,6 @@ sonarcloud:
       -Dsonar.sources=backend/src,frontend/src
       -Dsonar.host.url=https://sonarcloud.io
       -Dsonar.token=${SONAR_TOKEN}
-      -Dsonar.javascript.lcov.reportPaths=backend/coverage/lcov.info,frontend/coverage/lcov.info
       -Dsonar.qualitygate.wait=false
   needs:
     - job: test:backend
