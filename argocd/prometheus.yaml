@@ -14,15 +14,21 @@ spec:
         grafana:
           adminPassword: "admin"
           
-          # --- DÜZELTİLEN KISIM ---
+          # --- YENİ EKLENEN KALICILIK AYARI ---
+          persistence:
+            enabled: true
+            type: pvc
+            accessModes:
+              - ReadWriteOnce
+            size: 5Gi
+          # ------------------------------------
+
           additionalDataSources:
             - name: Loki
               type: loki
-              # Doğru adres burası: logging-stack-loki
               url: http://logging-stack-loki.monitoring.svc.cluster.local:3100
               access: proxy
               isDefault: false
-          # ------------------------
 
           ingress:
             enabled: true
