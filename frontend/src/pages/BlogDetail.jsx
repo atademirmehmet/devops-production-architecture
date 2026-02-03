@@ -57,9 +57,9 @@ const BlogDetail = () => {
                 {/* Tags */}
                 {post.tags && post.tags.length > 0 && (
                     <div className="flex flex-wrap gap-2 mb-6">
-                        {post.tags.map((tag, index) => (
+                        {post.tags.map((tag) => (
                             <Link
-                                key={index}
+                                key={tag}
                                 to={`/blog?tag=${tag}`}
                                 className="tag hover:bg-primary-200 dark:hover:bg-primary-800/40 transition-colors"
                             >
@@ -180,7 +180,7 @@ const BlogDetail = () => {
                     <div className="flex items-center space-x-4">
                         <span className="text-sm text-dark-500 dark:text-dark-400">Share:</span>
                         <a
-                            href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(window.location.href)}`}
+                            href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(globalThis.location.href)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="w-10 h-10 rounded-full bg-dark-100 dark:bg-dark-800 flex items-center justify-center hover:bg-primary-600 hover:text-white transition-colors"
@@ -190,7 +190,7 @@ const BlogDetail = () => {
                             </svg>
                         </a>
                         <a
-                            href={`https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(window.location.href)}&title=${encodeURIComponent(post.title)}`}
+                            href={`https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(globalThis.location.href)}&title=${encodeURIComponent(post.title)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="w-10 h-10 rounded-full bg-dark-100 dark:bg-dark-800 flex items-center justify-center hover:bg-primary-600 hover:text-white transition-colors"

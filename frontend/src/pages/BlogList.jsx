@@ -11,7 +11,7 @@ const BlogList = () => {
     const [search, setSearch] = useState(searchParams.get('search') || '');
     const [selectedTag, setSelectedTag] = useState(searchParams.get('tag') || '');
 
-    const page = parseInt(searchParams.get('page') || '1');
+    const page = Number.parseInt(searchParams.get('page') || '1', 10);
 
     useEffect(() => {
         const fetchPosts = async () => {
@@ -121,8 +121,8 @@ const BlogList = () => {
                                 key={tag}
                                 onClick={() => handleTagClick(tag)}
                                 className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${selectedTag === tag
-                                        ? 'bg-primary-600 text-white'
-                                        : 'bg-dark-100 dark:bg-dark-800 text-dark-600 dark:text-dark-300 hover:bg-primary-100 dark:hover:bg-primary-900/30'
+                                    ? 'bg-primary-600 text-white'
+                                    : 'bg-dark-100 dark:bg-dark-800 text-dark-600 dark:text-dark-300 hover:bg-primary-100 dark:hover:bg-primary-900/30'
                                     }`}
                             >
                                 {tag}
@@ -168,13 +168,13 @@ const BlogList = () => {
                                     </svg>
                                 </button>
 
-                                {[...Array(pagination.totalPages)].map((_, i) => (
+                                {Array.from({ length: pagination.totalPages }, (_, i) => (
                                     <button
                                         key={i + 1}
                                         onClick={() => handlePageChange(i + 1)}
                                         className={`w-10 h-10 rounded-lg font-medium transition-colors ${page === i + 1
-                                                ? 'bg-primary-600 text-white'
-                                                : 'bg-dark-100 dark:bg-dark-800 text-dark-600 dark:text-dark-300 hover:bg-primary-100 dark:hover:bg-primary-900/30'
+                                            ? 'bg-primary-600 text-white'
+                                            : 'bg-dark-100 dark:bg-dark-800 text-dark-600 dark:text-dark-300 hover:bg-primary-100 dark:hover:bg-primary-900/30'
                                             }`}
                                     >
                                         {i + 1}

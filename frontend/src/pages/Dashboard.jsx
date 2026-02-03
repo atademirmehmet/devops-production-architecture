@@ -27,7 +27,7 @@ const Dashboard = () => {
     };
 
     const handleDelete = async (postId) => {
-        if (!window.confirm('Are you sure you want to delete this post?')) return;
+        if (!globalThis.confirm('Are you sure you want to delete this post?')) return;
 
         setDeleteLoading(postId);
         try {
@@ -35,6 +35,7 @@ const Dashboard = () => {
             setPosts(posts.filter((post) => post.id !== postId));
             toast.success('Post deleted successfully');
         } catch (error) {
+            console.error('Failed to delete post:', error);
             toast.error('Failed to delete post');
         } finally {
             setDeleteLoading(null);
@@ -166,8 +167,8 @@ const Dashboard = () => {
                                                     </Link>
                                                     {post.tags && post.tags.length > 0 && (
                                                         <div className="flex flex-wrap gap-1 mt-1">
-                                                            {post.tags.slice(0, 2).map((tag, i) => (
-                                                                <span key={i} className="text-xs text-dark-500 dark:text-dark-400">
+                                                            {post.tags.slice(0, 2).map((tag) => (
+                                                                <span key={tag} className="text-xs text-dark-500 dark:text-dark-400">
                                                                     #{tag}
                                                                 </span>
                                                             ))}
@@ -178,8 +179,8 @@ const Dashboard = () => {
                                             <td className="px-6 py-4">
                                                 <span
                                                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${post.published
-                                                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                                                            : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400'
+                                                        ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                                                        : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400'
                                                         }`}
                                                 >
                                                     {post.published ? 'Published' : 'Draft'}

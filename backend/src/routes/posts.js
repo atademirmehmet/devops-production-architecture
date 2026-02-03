@@ -45,16 +45,16 @@ router.get('/', optionalAuth, async (req, res) => {
                 attributes: ['id', 'username', 'avatar']
             }],
             order: [['createdAt', 'DESC']],
-            limit: parseInt(limit),
-            offset: parseInt(offset)
+            limit: Number.parseInt(limit, 10),
+            offset: Number.parseInt(offset, 10)
         });
 
         res.json({
             posts,
             pagination: {
                 total: count,
-                page: parseInt(page),
-                limit: parseInt(limit),
+                page: Number.parseInt(page, 10),
+                limit: Number.parseInt(limit, 10),
                 totalPages: Math.ceil(count / limit)
             }
         });

@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { authAPI } from '../services/api';
+import PropTypes from 'prop-types';
 
 const AuthContext = createContext(null);
 
@@ -23,6 +24,7 @@ export const AuthProvider = ({ children }) => {
                     const response = await authAPI.getMe();
                     setUser(response.data.user);
                 } catch (error) {
+                    console.debug('Auth initialization failed:', error.message);
                     localStorage.removeItem('token');
                     localStorage.removeItem('user');
                 }
@@ -57,14 +59,14 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
     };
 
-    const value = {
+    const value = useMemo(() => ({
         user,
         loading,
         login,
         register,
         logout,
         isAuthenticated: !!user,
-    };
+    }), [user, loading]);
 
     return (
         <AuthContext.Provider value={value}>
@@ -73,4 +75,9 @@ export const AuthProvider = ({ children }) => {
     );
 };
 
+AuthProvider.propTypes = {
+    children: PropTypes.node.isRequired
+};
+
 export default AuthContext;
+

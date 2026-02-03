@@ -1,6 +1,11 @@
 const { Sequelize } = require('sequelize');
 
-const databaseUrl = process.env.DATABASE_URL || 'postgres://bloguser:blogpass@localhost:5432/blogdb';
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+    console.error('ERROR: DATABASE_URL environment variable is required');
+    process.exit(1);
+}
 
 const sequelize = new Sequelize(databaseUrl, {
     dialect: 'postgres',

@@ -14,7 +14,7 @@ const generateToken = (userId) => {
 };
 
 // List of blocked/fake email domains
-const blockedEmailDomains = [
+const blockedEmailDomains = new Set([
     'example.com', 'example.org', 'example.net',
     'test.com', 'test.org', 'test.net',
     'fake.com', 'fake.org', 'fake.net',
@@ -22,7 +22,7 @@ const blockedEmailDomains = [
     'mailinator.com', 'guerrillamail.com', 'throwaway.com',
     'tempmail.com', 'fakeinbox.com', 'trashmail.com',
     'yopmail.com', '10minutemail.com', 'discard.email'
-];
+]);
 
 // Validate email format and domain
 const validateEmail = (email) => {
@@ -44,7 +44,7 @@ const validateEmail = (email) => {
     }
 
     // Check against blocked domains
-    if (blockedEmailDomains.includes(domain)) {
+    if (blockedEmailDomains.has(domain)) {
         return { valid: false, error: 'Bu e-posta domain\'i kabul edilmiyor. Gerçek bir e-posta adresi kullanın' };
     }
 

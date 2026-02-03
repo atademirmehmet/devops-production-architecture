@@ -8,7 +8,7 @@ const authMiddleware = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
 
-        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        if (!authHeader?.startsWith('Bearer ')) {
             return res.status(401).json({ error: 'No token provided' });
         }
 
@@ -33,7 +33,7 @@ const optionalAuth = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
 
-        if (authHeader && authHeader.startsWith('Bearer ')) {
+        if (authHeader?.startsWith('Bearer ')) {
             const token = authHeader.split(' ')[1];
             const decoded = jwt.verify(token, JWT_SECRET);
             const user = await User.findByPk(decoded.userId);
@@ -43,14 +43,14 @@ const optionalAuth = async (req, res, next) => {
         }
         next();
     } catch (error) {
-        // Continue without user
+        logger.debug('Optional auth token validation failed', { error: error.message });
         next();
     }
 };
 
 // Admin check middleware
 const adminMiddleware = (req, res, next) => {
-    if (!req.user || req.user.role !== 'admin') {
+    if (req.user?.role !== 'admin') {
         return res.status(403).json({ error: 'Admin access required' });
     }
     next();

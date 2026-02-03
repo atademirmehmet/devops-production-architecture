@@ -14,7 +14,7 @@ const Register = () => {
     const navigate = useNavigate();
 
     // List of blocked/fake email domains
-    const blockedDomains = [
+    const blockedDomains = new Set([
         'example.com', 'example.org', 'example.net',
         'test.com', 'test.org', 'test.net',
         'fake.com', 'fake.org', 'fake.net',
@@ -22,7 +22,7 @@ const Register = () => {
         'mailinator.com', 'guerrillamail.com', 'throwaway.com',
         'tempmail.com', 'fakeinbox.com', 'trashmail.com',
         'yopmail.com', '10minutemail.com', 'discard.email'
-    ];
+    ]);
 
     // Validate email format and domain
     const validateEmail = (email) => {
@@ -44,7 +44,7 @@ const Register = () => {
         }
 
         // Check against blocked domains
-        if (blockedDomains.includes(domain)) {
+        if (blockedDomains.has(domain)) {
             return { valid: false, error: 'Bu e-posta domain\'i kabul edilmiyor. Gerçek bir e-posta adresi kullanın' };
         }
 

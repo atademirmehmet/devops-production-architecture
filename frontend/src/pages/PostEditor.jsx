@@ -34,6 +34,7 @@ const PostEditor = () => {
             setTags(post.tags ? post.tags.join(', ') : '');
             setPublished(post.published);
         } catch (error) {
+            console.error('Failed to load post:', error);
             toast.error('Failed to load post');
             navigate('/dashboard');
         } finally {
@@ -59,7 +60,7 @@ const PostEditor = () => {
                 tags: tags
                     .split(',')
                     .map((t) => t.trim())
-                    .filter((t) => t),
+                    .filter(Boolean),
                 published,
             };
 

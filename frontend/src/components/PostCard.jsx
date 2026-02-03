@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
+import PropTypes from 'prop-types';
 
 const PostCard = ({ post }) => {
     const formattedDate = post.createdAt
@@ -24,8 +25,8 @@ const PostCard = ({ post }) => {
                 {/* Tags */}
                 {post.tags && post.tags.length > 0 && (
                     <div className="flex flex-wrap gap-2 mb-3">
-                        {post.tags.slice(0, 3).map((tag, index) => (
-                            <span key={index} className="tag text-xs">
+                        {post.tags.slice(0, 3).map((tag) => (
+                            <span key={tag} className="tag text-xs">
                                 {tag}
                             </span>
                         ))}
@@ -91,4 +92,21 @@ const PostCard = ({ post }) => {
     );
 };
 
+PostCard.propTypes = {
+    post: PropTypes.shape({
+        createdAt: PropTypes.string,
+        coverImage: PropTypes.string,
+        title: PropTypes.string.isRequired,
+        slug: PropTypes.string.isRequired,
+        content: PropTypes.string,
+        excerpt: PropTypes.string,
+        tags: PropTypes.arrayOf(PropTypes.string),
+        author: PropTypes.shape({
+            username: PropTypes.string
+        }),
+        views: PropTypes.number
+    }).isRequired
+};
+
 export default PostCard;
+

@@ -132,9 +132,9 @@ const Home = () => {
                                 title: 'Analytics',
                                 description: 'Track your post views and engagement. Understand your audience.',
                             },
-                        ].map((feature, index) => (
+                        ].map((feature) => (
                             <div
-                                key={index}
+                                key={feature.title}
                                 className="card p-8 text-center hover:-translate-y-2"
                             >
                                 <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-r from-primary-500 to-primary-600 flex items-center justify-center text-white">
