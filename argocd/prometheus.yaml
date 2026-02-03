@@ -14,14 +14,14 @@ spec:
         grafana:
           adminPassword: "admin"
           
-          # --- YENİ EKLENEN KALICILIK AYARI ---
+          # --- KALICILIK AYARI ---
           persistence:
             enabled: true
             type: pvc
             accessModes:
               - ReadWriteOnce
             size: 5Gi
-          # ------------------------------------
+          # -----------------------
 
           additionalDataSources:
             - name: Loki
@@ -54,6 +54,13 @@ spec:
                 memory: 400Mi
               limits:
                 memory: 1Gi
+
+        # --- YENİ EKLENEN: OPS SUNUCUSU İÇİN İZİN ---
+        nodeExporter:
+          tolerations:
+            - operator: Exists
+        # --------------------------------------------
+
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
