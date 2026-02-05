@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: blackbox-exporter
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: prometheus-blackbox-exporter
+    targetRevision: 8.10.0
+    helm:
+      values: |
+        config:
+          modules:
+            http_2xx:
+              prober: http
+              timeout: 5s
+              http:
+                valid_status_codes: []
+                method: GET
+
+        serviceMonitor:
+          enabled: true
+          defaults:
+            labels:
+              release: prometheus # Prometheus her şeyi kabul etse de bu standart kalsın, düzenli durur.
+            interval: 30s
+            scrapeTimeout: 30s
+            module: http_2xx
+          targets:
+            - name: devblog-monitor
+              url: https://devblog.mehmetatademir.com.tr
+              labels: 
+                app: devblog
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
