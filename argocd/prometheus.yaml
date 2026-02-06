@@ -13,23 +13,18 @@ spec:
       values: |
         grafana:
           adminPassword: "admin"
-          
-          # --- KALICILIK AYARI ---
           persistence:
             enabled: true
             type: pvc
             accessModes:
               - ReadWriteOnce
             size: 5Gi
-          # -----------------------
-
           additionalDataSources:
             - name: Loki
               type: loki
               url: http://logging-stack-loki.monitoring.svc.cluster.local:3100
               access: proxy
               isDefault: false
-
           ingress:
             enabled: true
             ingressClassName: traefik
@@ -49,10 +44,10 @@ spec:
             serviceMonitorSelector: {}
             serviceMonitorNamespaceSelector: {}
             
-            # --- DİYET LİSTESİ (RETENTION) ---
-            retention: 5d           # En fazla 5 günlük veri tut
-            retentionSize: "4GB"    # Ne olursa olsun 4GB'ı geçme (ESKİLERİ SİL)
-            # ---------------------------------
+            # --- DİSK KORUMA AYARLARI ---
+            retention: 5d
+            retentionSize: "4GB"
+            # ----------------------------
 
             resources:
               requests:
@@ -60,11 +55,45 @@ spec:
               limits:
                 memory: 1Gi
 
-        # --- OPS SUNUCUSU İZİN ---
         nodeExporter:
           tolerations:
             - operator: Exists
-        # -------------------------
+
+        # --- YENİ EKLENEN: SLACK ALARM AYARLARI ---
+        alertmanager:
+          config:
+            global:
+              resolve_timeout: 5m
+              # SENİN VERDİĞİN LİNK BURADA:
+              slack_api_url: "https://hooks.slack.com/services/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"
+            
+            route:
+              group_by: ['alertname', 'job']
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 12h
+              receiver: 'slack-notifications'
+              routes:
+              - match:
+                  alertname: Watchdog
+                receiver: 'null' # Watchdog (Ben yaşıyorum sinyali) sessize aldık.
+
+            receivers:
+            - name: 'null'
+            - name: 'slack-notifications'
+              slack_configs:
+              - channel: '#monitoring-alarms' # DİKKAT: Slack'te bu kanalı açtın mı? Yoksa adını düzelt.
+                send_resolved: true
+                icon_url: https://avatars3.githubusercontent.com/u/3380462
+                title: |-
+                  [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}
+                text: >-
+                  {{ range .Alerts -}}
+                  *Alert:* {{ .Annotations.summary }} - `{{ .Labels.severity }}`
+                  *Description:* {{ .Annotations.description }}
+                  ----------------------------------
+                  {{ end }}
+        # ------------------------------------------
 
   destination:
     server: https://kubernetes.default.svc
