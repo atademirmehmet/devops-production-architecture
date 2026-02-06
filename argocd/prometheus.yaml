@@ -48,18 +48,23 @@ spec:
             serviceMonitorSelectorNilUsesHelmValues: false
             serviceMonitorSelector: {}
             serviceMonitorNamespaceSelector: {}
-            retention: 5d
+            
+            # --- DİYET LİSTESİ (RETENTION) ---
+            retention: 5d           # En fazla 5 günlük veri tut
+            retentionSize: "4GB"    # Ne olursa olsun 4GB'ı geçme (ESKİLERİ SİL)
+            # ---------------------------------
+
             resources:
               requests:
                 memory: 400Mi
               limits:
                 memory: 1Gi
 
-        # --- YENİ EKLENEN: OPS SUNUCUSU İÇİN İZİN ---
+        # --- OPS SUNUCUSU İZİN ---
         nodeExporter:
           tolerations:
             - operator: Exists
-        # --------------------------------------------
+        # -------------------------
 
   destination:
     server: https://kubernetes.default.svc
