@@ -5,17 +5,11 @@ metadata:
   namespace: argocd
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
-
-    # --- KRİTİK AYARLAR BURADA ---
-    # 1. Traefik'e diyoruz ki: "Arka taraftaki ArgoCD ile HTTPS konuş"
-    traefik.ingress.kubernetes.io/service.serversscheme: https
-
-    # 2. Giriş noktası websecure (HTTPS) olsun
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
-    # -----------------------------
+    # "service.serversscheme" satırını SİLDİK. Artık Traefik arka tarafla HTTP konuşacak.
 
 spec:
-  ingressClassName: traefik # Modern yöntem (annotations yerine spec kullanmak daha iyidir)
+  ingressClassName: traefik
   rules:
     - host: argocddevblog.mehmetatademir.com.tr
       http:
@@ -26,7 +20,7 @@ spec:
               service:
                 name: argocd-server
                 port:
-                  number: 443 # <-- DİKKAT: Portu 80 değil, 443 (HTTPS) yaptık!
+                  number: 80 # <-- Tekrar 80'e (HTTP) döndük
   tls:
     - hosts:
         - argocddevblog.mehmetatademir.com.tr
