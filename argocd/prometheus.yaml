@@ -59,12 +59,11 @@ spec:
           tolerations:
             - operator: Exists
 
-        # --- YENİ EKLENEN: SLACK ALARM AYARLARI ---
+        # --- SLACK ALARM AYARLARI ---
         alertmanager:
           config:
             global:
               resolve_timeout: 5m
-              # SENİN VERDİĞİN LİNK BURADA:
               slack_api_url: "https://hooks.slack.com/services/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"
             
             route:
@@ -76,13 +75,13 @@ spec:
               routes:
               - match:
                   alertname: Watchdog
-                receiver: 'null' # Watchdog (Ben yaşıyorum sinyali) sessize aldık.
+                receiver: 'null' # Watchdog (Ben yaşıyorum sinyali) sessize alındı.
 
             receivers:
             - name: 'null'
             - name: 'slack-notifications'
               slack_configs:
-              - channel: '#monitoring-alarms' # DİKKAT: Slack'te bu kanalı açtın mı? Yoksa adını düzelt.
+              - channel: '#monitoring-alarms' # Slack kanal ismin burası
                 send_resolved: true
                 icon_url: https://avatars3.githubusercontent.com/u/3380462
                 title: |-
@@ -93,7 +92,17 @@ spec:
                   *Description:* {{ .Annotations.description }}
                   ----------------------------------
                   {{ end }}
-        # ------------------------------------------
+
+        # --- K3S İÇİN GEREKSİZ ALARMLARI KAPAT ---
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        etcd:
+          enabled: false
+        # -----------------------------------------
 
   destination:
     server: https://kubernetes.default.svc
