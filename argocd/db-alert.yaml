@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: db-alert
+  namespace: monitoring
+  labels:
+    release: monitoring-stack
+spec:
+  groups:
+    - name: database.rules
+      rules:
+        - alert: PostgresDown
+          expr: kube_statefulset_status_replicas_ready{statefulset="blog-app-postgresql"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "🚨 VERİTABANI GİTTİ!"
+            description: "PostgreSQL StatefulSet çalışmıyor. Veri kaybı riski olabilir!"
