@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backend-alert
+  namespace: monitoring
+  labels:
+    release: monitoring-stack
+spec:
+  groups:
+    - name: backend.rules
+      rules:
+        - alert: BackendDown
+          expr: kube_deployment_status_replicas_available{deployment="blog-app-backend"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "🚨 API (BACKEND) ÇÖKTÜ!"
+            description: "Blog-App Backend yanıt vermiyor. Site veri çekemiyor!"
