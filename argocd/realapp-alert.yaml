@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: realapp-alert
+  namespace: monitoring
+  labels:
+    release: monitoring-stack
+spec:
+  groups:
+    - name: realapp.rules
+      rules:
+        - alert: RealAppDown
+          expr: kube_deployment_status_replicas_available{deployment="realapp"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "🚨 ACİL: Web Sitesi Çöktü!"
+            description: "RealApp deploymentında çalışan Pod kalmadı. Siteye erişilemiyor. Lütfen kontrol et!"
