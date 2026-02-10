@@ -56,10 +56,10 @@ backend:
     timeoutSeconds: 3
     failureThreshold: 3
   autoscaling:
-    enabled: false
+    enabled: true # <--- AÇTIK ✅
     minReplicas: 2
     maxReplicas: 10
-    targetCPUUtilizationPercentage: 70
+    targetCPUUtilizationPercentage: 50 # <--- Test için %50 yaptık 📉
 # ============================================
 # FRONTEND (React/Vite served by Nginx)
 # ============================================
@@ -98,13 +98,12 @@ frontend:
     timeoutSeconds: 3
     failureThreshold: 3
   autoscaling:
-    enabled: false
+    enabled: true # <--- AÇTIK ✅
     minReplicas: 2
     maxReplicas: 10
-    targetCPUUtilizationPercentage: 70
-# ============================================
+    targetCPUUtilizationPercentage: 50 # <--- Test için %50 yaptık 📉
+
 # NGINX (LoadBalancer - Main Entry Point)
-# ============================================
 nginx:
   enabled: true
   replicaCount: 2
@@ -239,9 +238,6 @@ affinity: {}
 # ============================================
 # INGRESS (Alternative to LoadBalancer)
 # ============================================
-# ============================================
-# INGRESS (Alternative to LoadBalancer)
-# ============================================
 ingress:
   enabled: true
   className: "traefik" # K3s varsayılanı
@@ -260,6 +256,3 @@ ingress:
     - secretName: devblog-tls-secret # Sertifika buraya kaydedilecek
       hosts:
         - devblog.mehmetatademir.com.tr
-  # - secretName: blog-tls
-  #   hosts:
-  #     - devblog.mehmetatademir.com.tr
