@@ -8,4 +8,3 @@ spec:
     sourceRange:
       - "100.64.0.0/10" # Tailscale VPN
       - "127.0.0.1/32" # Localhost
-      - "10.0.0.0/8" # Cluster içi
