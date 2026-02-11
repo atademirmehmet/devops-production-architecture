@@ -56,10 +56,10 @@ backend:
     timeoutSeconds: 3
     failureThreshold: 3
   autoscaling:
-    enabled: true # <--- AÇTIK ✅
+    enabled: true # <--- AÇIK
     minReplicas: 2
     maxReplicas: 10
-    targetCPUUtilizationPercentage: 50 # <--- Test için %50 yaptık 📉
+    targetCPUUtilizationPercentage: 50 # <--- Testing %50
 # ============================================
 # FRONTEND (React/Vite served by Nginx)
 # ============================================
@@ -98,7 +98,7 @@ frontend:
     timeoutSeconds: 3
     failureThreshold: 3
   autoscaling:
-    enabled: true # <--- AÇTIK ✅
+    enabled: true # <--- AÇIK ✅
     minReplicas: 2
     maxReplicas: 10
     targetCPUUtilizationPercentage: 50 # <--- Test için %50 yaptık 📉
@@ -116,10 +116,7 @@ nginx:
     type: ClusterIP
     port: 80
     targetPort: 80
-    # Cloud provider'a özel annotations (örn: AWS, GCP, Azure)
     annotations: {}
-    # service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
-    # service.beta.kubernetes.io/azure-load-balancer-internal: "true"
   # ConfigMap ile nginx.conf inject edilecek
   configMap:
     enabled: true
@@ -243,16 +240,27 @@ ingress:
   className: "traefik" # K3s varsayılanı
   annotations:
     kubernetes.io/ingress.class: traefik
-    cert-manager.io/cluster-issuer: "letsencrypt-prod" # Ücretsiz SSL fabrikasını bağladık
+    cert-manager.io/cluster-issuer: "letsencrypt-prod" # free SSL
   hosts:
     - host: devblog.mehmetatademir.com.tr
       paths:
         - path: /
           pathType: Prefix
           backend:
-            serviceName: nginx # Senin chart'ındaki ana giriş noktası
+            serviceName: nginx
             servicePort: 80
   tls:
     - secretName: devblog-tls-secret # Sertifika buraya kaydedilecek
       hosts:
         - devblog.mehmetatademir.com.tr
+
+# ============================================
+# DATABASE BACKUP (CronJob) -
+# ============================================
+backup:
+  enabled: true
+  schedule: "0 3 * * *" # Her gece 03:00'te
+  storageSize: "2Gi" # 2 GB yedekleme alanı
+  image:
+    repository: postgres
+    tag: "15-alpine"
