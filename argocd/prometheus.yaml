@@ -26,7 +26,17 @@ spec:
               access: proxy
               isDefault: false
           ingress:
-            enabled: false
+            enabled: true
+            ingressClassName: traefik
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
+              traefik.ingress.kubernetes.io/router.entrypoints: websecure
+            hosts:
+              - devbloggrafana.mehmetatademir.com.tr
+            tls:
+              - secretName: grafana-tls
+                hosts:
+                  - devbloggrafana.mehmetatademir.com.tr
 
         prometheus:
           prometheusSpec:
