@@ -1,12 +1,11 @@
-# Sadece VPN'den gelenler
-apiVersion: traefik.containo.us/v1alpha1
-kind: Middleware
+# templates/vpn-middleware.yaml
+apiVersion: traefik.io/v1alpha1       
 metadata:
-  name: vpn-only
-  namespace: blog-app
+  name: vpn-allowlist                  
+  namespace: kube-system               
 spec:
   ipWhiteList:
     sourceRange:
-      - "100.64.0.0/10"    # <--- Tailscale VPN Bloğu
+      - "100.64.0.0/10"    # Tailscale VPN Bloğu
       - "127.0.0.1/32"     # Localhost
-      - "10.0.0.0/8"       # Cluster içi trafik
+      - "10.0.0.0/8"       # Cluster İçi Trafik
