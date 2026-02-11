@@ -10,28 +10,20 @@ spec:
     chart: rancher
     targetRevision: 2.10.2
     helm:
-      # Bu versiyon hilesi kalabilir, sorun yok
-      kubeVersion: "1.31.0"
-
-      # Parametre listesi yerine bu blok daha güvenlidir
-      values: |
-        hostname: rancherdevblog.mehmetatademir.com.tr
-        replicas: 1
-        bootstrapPassword: admin12345
-
-        # Sertifika ayarları
-        ingress:
-          tls:
-            source: letsEncrypt
-          # Rancher chart'ında bu alan 'extraAnnotations' olarak geçer, doğru
-          extraAnnotations:
-            traefik.ingress.kubernetes.io/router.middlewares: kube-system-vpn-allowlist@kubernetescrd
-            
-        letsEncrypt:
-          email: atademirmehmet@gmail.com
-          ingress:
-            class: traefik
-
+      kubeVersion: "1.31.0" # <--- İŞTE SİHİRLİ SATIR BU! (Yalan söylüyoruz)
+      parameters:
+        - name: hostname
+          value: rancherdevblog.mehmetatademir.com.tr
+        - name: bootstrapPassword
+          value: admin12345
+        - name: ingress.tls.source
+          value: letsEncrypt
+        - name: letsEncrypt.email
+          value: atademirmehmet@gmail.com
+        - name: letsEncrypt.ingress.class
+          value: traefik
+        - name: replicas
+          value: "1"
   destination:
     server: https://kubernetes.default.svc
     namespace: cattle-system
