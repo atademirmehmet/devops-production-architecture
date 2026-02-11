@@ -1,0 +1,12 @@
+# Sadece VPN'den gelenler
+apiVersion: traefik.containo.us/v1alpha1
+kind: Middleware
+metadata:
+  name: vpn-only
+  namespace: blog-app
+spec:
+  ipWhiteList:
+    sourceRange:
+      - "100.64.0.0/10"    # <--- Tailscale VPN Bloğu
+      - "127.0.0.1/32"     # Localhost
+      - "10.0.0.0/8"       # Cluster içi trafik

@@ -31,6 +31,8 @@ spec:
             annotations:
               cert-manager.io/cluster-issuer: letsencrypt-prod
               traefik.ingress.kubernetes.io/router.entrypoints: websecure
+              # 👇 İŞTE SİHİRLİ SATIR BURASI! 👇
+              traefik.ingress.kubernetes.io/router.middlewares: kube-system-vpn-allowlist@kubernetescrd
             hosts:
               - devbloggrafana.mehmetatademir.com.tr
             tls:
@@ -43,12 +45,8 @@ spec:
             serviceMonitorSelectorNilUsesHelmValues: false
             serviceMonitorSelector: {}
             serviceMonitorNamespaceSelector: {}
-            
-            # --- DİSK KORUMA AYARLARI ---
             retention: 5d
             retentionSize: "4GB"
-            # ----------------------------
-
             resources:
               requests:
                 memory: 400Mi
@@ -59,13 +57,11 @@ spec:
           tolerations:
             - operator: Exists
 
-        # --- SLACK ALARM AYARLARI ---
         alertmanager:
           config:
             global:
               resolve_timeout: 5m
               slack_api_url: "https://hooks.slack.com/services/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"
-            
             route:
               group_by: ['alertname', 'job']
               group_wait: 30s
@@ -75,13 +71,12 @@ spec:
               routes:
               - match:
                   alertname: Watchdog
-                receiver: 'null' # Watchdog (Ben yaşıyorum sinyali) sessize alındı.
-
+                receiver: 'null' 
             receivers:
             - name: 'null'
             - name: 'slack-notifications'
               slack_configs:
-              - channel: '#monitoring-alarms' # Slack kanal ismin burası
+              - channel: '#monitoring-alarms' 
                 send_resolved: true
                 icon_url: https://avatars3.githubusercontent.com/u/3380462
                 title: |-
@@ -93,7 +88,6 @@ spec:
                   ----------------------------------
                   {{ end }}
 
-        # --- K3S İÇİN GEREKSİZ ALARMLARI KAPAT ---
         kubeControllerManager:
           enabled: false
         kubeScheduler:
@@ -102,7 +96,6 @@ spec:
           enabled: false
         etcd:
           enabled: false
-        # -----------------------------------------
 
   destination:
     server: https://kubernetes.default.svc
