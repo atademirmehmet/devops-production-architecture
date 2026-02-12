@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { authAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
 const Login = () => {
@@ -8,11 +9,25 @@ const Login = () => {
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [needsVerification, setNeedsVerification] = useState(false);
+    const [resending, setResending] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
 
     const from = location.state?.from?.pathname || '/dashboard';
+
+    const handleResend = async () => {
+        setResending(true);
+        try {
+            await authAPI.resendVerification(email);
+            toast.success('Doğrulama maili tekrar gönderildi!');
+        } catch (error) {
+            toast.error(error.response?.data?.error || 'Mail gönderilemedi');
+        } finally {
+            setResending(false);
+        }
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -22,12 +37,18 @@ const Login = () => {
         }
 
         setLoading(true);
+        setNeedsVerification(false);
         try {
             await login(email, password);
             toast.success('Welcome back!');
             navigate(from, { replace: true });
         } catch (error) {
-            toast.error(error.response?.data?.error || 'Login failed');
+            if (error.response?.data?.requiresVerification) {
+                setNeedsVerification(true);
+                toast.error('E-posta adresiniz henüz doğrulanmadı');
+            } else {
+                toast.error(error.response?.data?.error || 'Login failed');
+            }
         } finally {
             setLoading(false);
         }
@@ -128,11 +149,26 @@ const Login = () => {
                                 'Sign in'
                             )}
                         </button>
+
+                        {needsVerification && (
+                            <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 text-center">
+                                <p className="text-yellow-800 dark:text-yellow-200 text-sm mb-2">
+                                    📧 E-posta adresiniz henüz doğrulanmadı.
+                                </p>
+                                <button
+                                    onClick={handleResend}
+                                    disabled={resending}
+                                    className="text-primary-600 dark:text-primary-400 font-medium hover:underline text-sm"
+                                >
+                                    {resending ? 'Gönderiliyor...' : 'Doğrulama mailini tekrar gönder'}
+                                </button>
+                            </div>
+                        )}
                     </form>
 
                     {/* Footer */}
                     <p className="text-center text-dark-600 dark:text-dark-400 mt-8">
-                        Don't have an account?{' '}
+                        Don&apos;t have an account?{' '}
                         <Link to="/register" className="text-primary-600 dark:text-primary-400 font-medium hover:underline">
                             Create one
                         </Link>

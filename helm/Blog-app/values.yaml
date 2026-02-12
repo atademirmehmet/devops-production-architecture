@@ -25,6 +25,12 @@ backend:
   env:
     NODE_ENV: production
     PORT: "5000"
+    FRONTEND_URL: "https://devblog.mehmetatademir.com.tr"
+    SMTP_HOST: "smtp.gmail.com"
+    SMTP_PORT: "587"
+    SMTP_USER: ""
+    SMTP_PASS: ""
+    SMTP_FROM: "DevBlog <noreply@mehmetatademir.com.tr>"
   envSecrets:
     - name: DATABASE_URL
       secretName: blog-secrets

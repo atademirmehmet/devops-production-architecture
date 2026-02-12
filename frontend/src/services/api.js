@@ -38,6 +38,8 @@ export const authAPI = {
     login: (data) => api.post('/auth/login', data),
     getMe: () => api.get('/auth/me'),
     updateProfile: (data) => api.put('/auth/profile', data),
+    verifyEmail: (token) => api.get(`/auth/verify-email/${token}`),
+    resendVerification: (email) => api.post('/auth/resend-verification', { email }),
 };
 
 // Posts API

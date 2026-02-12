@@ -1,7 +1,9 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const { Op } = require('sequelize');
 const User = require('../models/User');
 const { authMiddleware } = require('../middleware/auth');
+const { generateVerificationToken, sendVerificationEmail } = require('../utils/mailer');
 const logger = require('../config/logger');
 
 const router = express.Router();
@@ -26,24 +28,20 @@ const blockedEmailDomains = new Set([
 
 // Validate email format and domain
 const validateEmail = (email) => {
-    // Check for spaces
     if (/\s/.test(email)) {
         return { valid: false, error: 'E-posta adresi boşluk içeremez' };
     }
 
-    // Basic email format check
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
         return { valid: false, error: 'Geçerli bir e-posta adresi girin' };
     }
 
-    // Extract domain from email
     const domain = email.split('@')[1]?.toLowerCase();
     if (!domain) {
         return { valid: false, error: 'Geçerli bir e-posta adresi girin' };
     }
 
-    // Check against blocked domains
     if (blockedEmailDomains.has(domain)) {
         return { valid: false, error: 'Bu e-posta domain\'i kabul edilmiyor. Gerçek bir e-posta adresi kullanın' };
     }
@@ -61,13 +59,11 @@ router.post('/register', async (req, res) => {
             return res.status(400).json({ error: 'Username, email, and password are required' });
         }
 
-        // Validate email
         const emailValidation = validateEmail(email.trim());
         if (!emailValidation.valid) {
             return res.status(400).json({ error: emailValidation.error });
         }
 
-        // Check for spaces in username
         if (/\s/.test(username)) {
             return res.status(400).json({ error: 'Kullanıcı adı boşluk içeremez' });
         }
@@ -78,29 +74,108 @@ router.post('/register', async (req, res) => {
 
         // Check if user exists
         const existingUser = await User.findOne({
-            where: {
-                [require('sequelize').Op.or]: [{ email }, { username }]
-            }
+            where: { [Op.or]: [{ email }, { username }] }
         });
 
         if (existingUser) {
             return res.status(400).json({ error: 'User with this email or username already exists' });
         }
 
-        // Create user
-        const user = await User.create({ username, email, password });
-        const token = generateToken(user.id);
+        // Generate verification token
+        const verificationToken = generateVerificationToken();
+        const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 saat
 
-        logger.info('User registered', { userId: user.id, username: user.username });
+        // Create user (unverified)
+        const user = await User.create({
+            username,
+            email,
+            password,
+            isVerified: false,
+            verificationToken,
+            verificationExpires
+        });
+
+        // Send verification email
+        try {
+            await sendVerificationEmail(email, verificationToken);
+        } catch (mailError) {
+            logger.error('Failed to send verification email, but user created', { error: mailError.message });
+        }
+
+        logger.info('User registered (pending verification)', { userId: user.id, username: user.username });
 
         res.status(201).json({
-            message: 'User registered successfully',
-            user: user.toJSON(),
-            token
+            message: 'Kayıt başarılı! E-posta adresinize doğrulama linki gönderildi.',
+            requiresVerification: true
         });
     } catch (error) {
         logger.error('Registration error', { error: error.message });
         res.status(500).json({ error: 'Registration failed' });
+    }
+});
+
+// Verify email
+router.get('/verify-email/:token', async (req, res) => {
+    try {
+        const { token } = req.params;
+
+        const user = await User.findOne({
+            where: {
+                verificationToken: token,
+                verificationExpires: { [Op.gt]: new Date() }
+            }
+        });
+
+        if (!user) {
+            return res.status(400).json({ error: 'Doğrulama linki geçersiz veya süresi dolmuş' });
+        }
+
+        await user.update({
+            isVerified: true,
+            verificationToken: null,
+            verificationExpires: null
+        });
+
+        logger.info('Email verified', { userId: user.id, email: user.email });
+
+        res.json({ message: 'E-posta adresiniz başarıyla doğrulandı! Şimdi giriş yapabilirsiniz.' });
+    } catch (error) {
+        logger.error('Email verification error', { error: error.message });
+        res.status(500).json({ error: 'Doğrulama işlemi başarısız' });
+    }
+});
+
+// Resend verification email
+router.post('/resend-verification', async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ error: 'E-posta adresi gerekli' });
+        }
+
+        const user = await User.findOne({ where: { email } });
+
+        if (!user) {
+            return res.json({ message: 'Eğer bu e-posta kayıtlıysa, doğrulama linki gönderildi.' });
+        }
+
+        if (user.isVerified) {
+            return res.status(400).json({ error: 'Bu hesap zaten doğrulanmış' });
+        }
+
+        // Generate new token
+        const verificationToken = generateVerificationToken();
+        const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+        await user.update({ verificationToken, verificationExpires });
+
+        await sendVerificationEmail(email, verificationToken);
+
+        res.json({ message: 'Doğrulama linki tekrar gönderildi.' });
+    } catch (error) {
+        logger.error('Resend verification error', { error: error.message });
+        res.status(500).json({ error: 'Doğrulama maili gönderilemedi' });
     }
 });
 
@@ -121,6 +196,15 @@ router.post('/login', async (req, res) => {
         const isMatch = await user.comparePassword(password);
         if (!isMatch) {
             return res.status(401).json({ error: 'Invalid credentials' });
+        }
+
+        // Check if email is verified
+        if (!user.isVerified) {
+            return res.status(403).json({
+                error: 'E-posta adresiniz henüz doğrulanmadı. Lütfen e-postanızı kontrol edin.',
+                requiresVerification: true,
+                email: user.email
+            });
         }
 
         const token = generateToken(user.id);
