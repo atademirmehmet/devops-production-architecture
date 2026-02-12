@@ -34,11 +34,11 @@ backend:
       secretKey: jwt-secret
   resources:
     requests:
-      cpu: 100m
-      memory: 128Mi
+      cpu: 20m
+      memory: 64Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
   livenessProbe:
     httpGet:
       path: /api/health
@@ -56,16 +56,16 @@ backend:
     timeoutSeconds: 3
     failureThreshold: 3
   autoscaling:
-    enabled: true # <--- AÇIK
+    enabled: true
     minReplicas: 2
     maxReplicas: 10
-    targetCPUUtilizationPercentage: 50 # <--- Testing %50
+    targetCPUUtilizationPercentage: 70
 # ============================================
 # FRONTEND (React/Vite served by Nginx)
 # ============================================
 frontend:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: registry.gitlab.com/atademirmehmet/blog-app/frontend
     tag: "v1.0.19"
@@ -76,11 +76,11 @@ frontend:
     targetPort: 80
   resources:
     requests:
+      cpu: 5m
+      memory: 16Mi
+    limits:
       cpu: 50m
       memory: 64Mi
-    limits:
-      cpu: 200m
-      memory: 256Mi
   livenessProbe:
     httpGet:
       path: /
@@ -98,15 +98,15 @@ frontend:
     timeoutSeconds: 3
     failureThreshold: 3
   autoscaling:
-    enabled: true # <--- AÇIK ✅
-    minReplicas: 2
-    maxReplicas: 10
-    targetCPUUtilizationPercentage: 50 # <--- Test için %50 yaptık 📉
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
 
 # NGINX (LoadBalancer - Main Entry Point)
 nginx:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: nginx
     tag: "alpine"
@@ -122,11 +122,11 @@ nginx:
     enabled: true
   resources:
     requests:
+      cpu: 5m
+      memory: 16Mi
+    limits:
       cpu: 50m
       memory: 64Mi
-    limits:
-      cpu: 200m
-      memory: 256Mi
   livenessProbe:
     httpGet:
       path: /health
@@ -172,11 +172,11 @@ postgresql:
     size: 10Gi
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 20m
+      memory: 64Mi
     limits:
-      cpu: 500m
-      memory: 1Gi
+      cpu: 300m
+      memory: 512Mi
   livenessProbe:
     exec:
       command:
