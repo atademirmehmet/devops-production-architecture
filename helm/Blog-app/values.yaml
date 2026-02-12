@@ -28,9 +28,9 @@ backend:
     FRONTEND_URL: "https://devblog.mehmetatademir.com.tr"
     SMTP_HOST: "smtp.gmail.com"
     SMTP_PORT: "587"
-    SMTP_USER: ""
-    SMTP_PASS: ""
-    SMTP_FROM: "DevBlog <noreply@mehmetatademir.com.tr>"
+    SMTP_USER: "atademirmehmet@gmail.com"
+    SMTP_PASS: "blyt phii exlu qytl"
+    SMTP_FROM: "DevBlog <atademirmehmet@gmail.com>"
   envSecrets:
     - name: DATABASE_URL
       secretName: blog-secrets
